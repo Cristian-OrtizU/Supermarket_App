@@ -1,10 +1,13 @@
 package com.example.supermarket_app.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,8 +16,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.supermarket_app.data.CartItem
 import com.example.supermarket_app.data.CartManager
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CartScreen(onNavigateToCheckout: () -> Unit) {
     val cartItems = CartManager.cartItems
@@ -23,65 +28,115 @@ fun CartScreen(onNavigateToCheckout: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .background(Color(0xFFF8F9FA))
     ) {
-        Text(text = "Mi Carrito 🛒", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(16.dp))
+        TopAppBar(
+            title = { Text(text = "Mi Carrito", fontWeight = FontWeight.Bold) },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+        )
 
         if (cartItems.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Tu carrito está vacío", color = Color.Gray)
+                Text("Tu carrito está vacío", color = Color.Gray, fontSize = 18.sp)
             }
         } else {
-            // Lista de productos agregados
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(cartItems) { product ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Agrupamos la imagen y el nombre a la izquierda
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = product.imageUrl, fontSize = 22.sp)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = product.name, fontSize = 18.sp)
-                        }
+            Column(modifier = Modifier.fillMaxSize()) {
+                // --- Lista de Productos ---
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(cartItems) { item ->
+                        CartItemCard(item)
+                    }
+                }
 
-                        // Agrupamos el precio y el botón de borrar a la derecha
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = "$${product.price}", fontWeight = FontWeight.Bold)
-                            IconButton(onClick = { CartManager.removeFromCart(product) }) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = "Eliminar",
-                                    tint = Color.Red
-                                )
-                            }
+                // --- Resumen y Botón de Pagar ---
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White,
+                    shadowElevation = 16.dp
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Total:", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "$${String.format("%.2f", total)}",
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF27AE60)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onNavigateToCheckout,
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF27AE60))
+                        ) {
+                            Text("Ir a Pagar", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Divider() // Línea separadora
                 }
             }
+        }
+    }
+}
 
-            // Sección del Total y Pagar
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(text = "Total:", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                // Usamos String.format para que el total siempre muestre 2 decimales
-                Text(text = "$${String.format("%.2f", total)}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF27AE60))
+@Composable
+fun CartItemCard(cartItem: CartItem) {
+    val product = cartItem.product
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Imagen del producto (Emoji)
+            Text(text = product.imageUrl, fontSize = 40.sp)
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // Detalles del producto
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = product.name, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(text = "$${product.price}", color = Color(0xFF27AE60), fontWeight = FontWeight.Bold)
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = { onNavigateToCheckout() }, // <-- Agregamos la acción aquí
-                modifier = Modifier.fillMaxWidth().height(50.dp)
+
+            // --- Controles de Cantidad (+ / -) ---
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.background(Color(0xFFF1F2F6), shape = RoundedCornerShape(8.dp))
             ) {
-                Text("Proceder al Pago", fontSize = 18.sp)
+                // Botón Menos
+                IconButton(
+                    onClick = { CartManager.decreaseQuantity(product) },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(Icons.Default.Remove, contentDescription = "Disminuir", modifier = Modifier.size(16.dp))
+                }
+
+                // Texto de Cantidad
+                Text(
+                    text = cartItem.quantity.toString(),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
+                // Botón Más
+                IconButton(
+                    onClick = { CartManager.addToCart(product) }, // Reutilizamos la función de agregar
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Aumentar", modifier = Modifier.size(16.dp))
+                }
             }
         }
     }

@@ -1,22 +1,26 @@
 package com.example.supermarket_app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.supermarket_app.data.CartManager
@@ -32,12 +36,27 @@ fun CheckoutScreen(
     var address by remember { mutableStateOf("") }
     var selectedPaymentMethod by remember { mutableStateOf("Tarjeta de Crédito") }
 
+    // Estados para simular las sugerencias de Google Maps
+    var showSuggestions by remember { mutableStateOf(false) }
+    val simulatedAddresses = listOf(
+        "Av. Paseo de la Reforma 222, Juárez, Ciudad de México",
+        "Av. Constitución 300, Centro, Monterrey, N.L.",
+        "Blvd. Adolfo López Mateos 1201, Centro, León, Gto.",
+        "Calle 50 #450, Centro, Mérida, Yucatán",
+        "Av. Javier Prado Este 4200, San Borja, Lima"
+    )
+
+    // Filtrar sugerencias basadas en lo que escribe el usuario
+    val filteredSuggestions = simulatedAddresses.filter {
+        it.contains(address, ignoreCase = true) && address.isNotBlank()
+    }
+
     val total = CartManager.getTotalPrice()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F5F5)) // Fondo gris clarito
+            .background(Color(0xFFF5F5F5))
     ) {
         // --- Barra Superior ---
         TopAppBar(
@@ -67,6 +86,7 @@ fun CheckoutScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    // Campo: Nombre
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
@@ -81,13 +101,19 @@ fun CheckoutScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    // Campo: Teléfono (¡SOLO NÚMEROS!)
                     OutlinedTextField(
                         value = phone,
-                        onValueChange = { phone = it },
+                        onValueChange = { input ->
+                            if (input.all { it.isDigit() }) {
+                                phone = input
+                            }
+                        },
                         label = { Text("Teléfono") },
                         leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = Color.Gray) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
@@ -96,11 +122,22 @@ fun CheckoutScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    // Campo: Dirección con Auto-completado
                     OutlinedTextField(
                         value = address,
-                        onValueChange = { address = it },
+                        onValueChange = {
+                            address = it
+                            showSuggestions = true
+                        },
                         label = { Text("Dirección de Entrega") },
                         leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color.Gray) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Default.Map,
+                                contentDescription = "Mapa",
+                                tint = if(address.isNotBlank()) Color(0xFF27AE60) else Color.Gray
+                            )
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
@@ -108,6 +145,37 @@ fun CheckoutScreen(
                             focusedIndicatorColor = Color(0xFF27AE60)
                         )
                     )
+
+                    // Lista desplegable animada de sugerencias
+                    AnimatedVisibility(visible = showSuggestions && filteredSuggestions.isNotEmpty()) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFF9F9F9)),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Column {
+                                filteredSuggestions.forEach { suggestion ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                address = suggestion
+                                                showSuggestions = false
+                                            }
+                                            .padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFFE74C3C), modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(text = suggestion, fontSize = 13.sp, color = Color.Black)
+                                    }
+                                    HorizontalDivider(color = Color(0xFFEFEFEF))
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -126,14 +194,14 @@ fun CheckoutScreen(
                 Column(modifier = Modifier.padding(8.dp)) {
                     PaymentOptionRow(
                         title = "Tarjeta de Crédito / Débito",
-                        icon = Icons.Default.CreditCard,
+                        icon = Icons.Default.Wallet,
                         isSelected = selectedPaymentMethod == "Tarjeta de Crédito",
                         onClick = { selectedPaymentMethod = "Tarjeta de Crédito" }
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color.LightGray)
                     PaymentOptionRow(
                         title = "Pago en Efectivo (Contra entrega)",
-                        icon = Icons.Default.LocationOn, // Usamos Location temporalmente simulando entrega
+                        icon = Icons.Default.LocationOn,
                         isSelected = selectedPaymentMethod == "Efectivo",
                         onClick = { selectedPaymentMethod = "Efectivo" }
                     )
@@ -161,8 +229,8 @@ fun CheckoutScreen(
 
             Button(
                 onClick = {
-                    CartManager.cartItems.clear() // Vaciamos el carrito
-                    onOrderConfirmed() // Navegamos a la pantalla de éxito
+                    CartManager.cartItems.clear()
+                    onOrderConfirmed()
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(12.dp),
@@ -171,12 +239,11 @@ fun CheckoutScreen(
             ) {
                 Text("Confirmar Pedido", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(modifier = Modifier.height(24.dp)) // Espacio final para que no quede pegado al borde
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
-// Función auxiliar para dibujar las filas de métodos de pago
 @Composable
 fun PaymentOptionRow(
     title: String,

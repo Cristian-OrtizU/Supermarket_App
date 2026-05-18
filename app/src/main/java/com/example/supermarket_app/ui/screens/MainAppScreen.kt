@@ -57,7 +57,9 @@ fun MainAppScreen() {
                     categoryName = selectedCategory,
                     onBackClick = { currentScreen = "Home" }
                 )
-                "Profile" -> ProfileScreen()
+                "Profile" -> ProfileScreen(
+                    onNavigateToOrders = { currentScreen = "Orders" }
+                )
             }
         }
     }

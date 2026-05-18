@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onNavigateToOrders: () -> Unit = {}) { // <--- Agregamos el parámetro aquí
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -50,7 +50,12 @@ fun ProfileScreen() {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { /* Futura lógica sin anuncios */ }
+                    .clickable {
+                        // <--- Añadimos la lógica de navegación aquí
+                        if (option == "Mis Pedidos") {
+                            onNavigateToOrders()
+                        }
+                    }
                     .padding(vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
